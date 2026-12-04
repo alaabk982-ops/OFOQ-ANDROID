@@ -14,45 +14,88 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Generate All Files (Python)
+      - name: Create Python Script
         run: |
-          python3 -c "
+          cat << 'EOF' > update_project.py
           import os
-          
-          # إنشاء المجلدات
-          os.makedirs('app/src/main/java/com/ofoq/app', exist_ok=True)
-          os.makedirs('app/src/main/res/layout', exist_ok=True)
-          os.makedirs('app/src/main/res/values', exist_ok=True)
-          
-          # ملفات Gradle
-          with open('settings.gradle.kts', 'w') as f:
-              f.write('pluginManagement {\n    repositories {\n        google()\n        mavenCentral()\n        gradlePluginPortal()\n    }\n}\ndependencyResolutionManagement {\n    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)\n    repositories {\n        google()\n        mavenCentral()\n    }\n}\nrootProject.name = \"OFOQ\"\ninclude(\":app\")\n')
-          
-          with open('build.gradle.kts', 'w') as f:
-              f.write('plugins {\n    id(\"com.android.application\") version \"8.7.3\" apply false\n    id(\"org.jetbrains.kotlin.android\") version \"2.2.20\" apply false\n}\n')
-          
-          with open('gradle.properties', 'w') as f:
-              f.write('org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8\nandroid.useAndroidX=true\nkotlin.code.style=official\n')
-          
-          with open('app/build.gradle.kts', 'w') as f:
-              f.write('plugins {\n    id(\"com.android.application\")\n    id(\"org.jetbrains.kotlin.android\")\n}\nandroid {\n    namespace = \"com.ofoq.app\"\n    compileSdk = 35\n    defaultConfig {\n        applicationId = \"com.ofoq.app\"\n        minSdk = 26\n        targetSdk = 28\n        versionCode = 1\n        versionName = \"1.0.0\"\n    }\n    compileOptions {\n        sourceCompatibility = JavaVersion.VERSION_17\n        targetCompatibility = JavaVersion.VERSION_17\n    }\n    kotlinOptions { jvmTarget = \"17\" }\n}\n')
-          
-          # AndroidManifest.xml
-          with open('app/src/main/AndroidManifest.xml', 'w') as f:
-              f.write('<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">\n    <application\n        android:allowBackup=\"false\"\n        android:label=\"@string/app_name\"\n        android:supportsRtl=\"true\">\n        <activity\n            android:name=\".MainActivity\"\n            android:exported=\"true\">\n            <intent-filter>\n                <action android:name=\"android.intent.action.MAIN\" />\n                <category android:name=\"android.intent.category.LAUNCHER\" />\n            </intent-filter>\n        </activity>\n    </application>\n</manifest>\n')
-          
-          # strings.xml
-          with open('app/src/main/res/values/strings.xml', 'w') as f:
-              f.write('<resources>\n    <string name=\"app_name\">OFOQ</string>\n    <string name=\"welcome\">OFOQ Command Hub</string>\n</resources>\n')
-              
-          # activity_main.xml
-          with open('app/src/main/res/layout/activity_main.xml', 'w') as f:
-              f.write('<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<LinearLayout xmlns:android=\"http://schemas.android.com/apk/res/android\"\n    android:layout_width=\"match_parent\"\n    android:layout_height=\"match_parent\"\n    android:orientation=\"vertical\">\n    <TextView\n        android:layout_width=\"match_parent\"\n        android:layout_height=\"wrap_content\"\n        android:text=\"@string/welcome\"\n        android:textSize=\"24sp\"\n        android:gravity=\"center\"\n        android:padding=\"20dp\" />\n</LinearLayout>\n')
 
-          # MainActivity.kt
+          # 1. تحديث ملف الواجهة
+          layout_code = '''<?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:orientation="vertical"
+              android:padding="16dp">
+
+              <TextView
+                  android:id="@+id/chatTextView"
+                  android:layout_width="match_parent"
+                  android:layout_height="0dp"
+                  android:layout_weight="1"
+                  android:textSize="16sp"
+                  android:text="مرحباً بك في أُفُق.\nأنا جاهز."
+                  android:scrollbars="vertical" />
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:orientation="horizontal"
+                  android:layout_marginTop="8dp">
+
+                  <EditText
+                      android:id="@+id/messageInput"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:hint="اكتب رسالتك..."
+                      android:inputType="text" />
+
+                  <Button
+                      android:id="@+id/sendButton"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="إرسال" />
+              </LinearLayout>
+          </LinearLayout>'''
+
+          with open('app/src/main/res/layout/activity_main.xml', 'w') as f:
+              f.write(layout_code)
+
+          # 2. تحديث ملف المنطق
+          logic_code = '''package com.ofoq.app
+
+          import android.app.Activity
+          import android.os.Bundle
+          import android.widget.Button
+          import android.widget.EditText
+          import android.widget.TextView
+
+          class MainActivity : Activity() {
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  setContentView(R.layout.activity_main)
+
+                  val chatTextView = findViewById<TextView>(R.id.chatTextView)
+                  val messageInput = findViewById<EditText>(R.id.messageInput)
+                  val sendButton = findViewById<Button>(R.id.sendButton)
+
+                  sendButton.setOnClickListener {
+                      val userText = messageInput.text.toString().trim()
+                      if (userText.isNotEmpty()) {
+                          chatTextView.append("\n\nأنت: $userText")
+                          messageInput.text.clear()
+                          chatTextView.append("\n\nالمستشار: لقد استلمت رسالتك. (قيد التطوير)")
+                      }
+                  }
+              }
+          }'''
+
           with open('app/src/main/java/com/ofoq/app/MainActivity.kt', 'w') as f:
-              f.write('package com.ofoq.app\n\nimport android.app.Activity\nimport android.os.Bundle\n\nclass MainActivity : Activity() {\n    override fun onCreate(savedInstanceState: Bundle?) {\n        super.onCreate(savedInstanceState)\n        setContentView(R.layout.activity_main)\n    }\n}\n')
-          "
+              f.write(logic_code)
+          EOF
+
+      - name: Run Python Script
+        run: python3 update_project.py
 
       - name: Build with Gradle
         run: gradle :app:assembleDebug
