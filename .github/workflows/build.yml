@@ -45,7 +45,7 @@ jobs:
               
           with open('app/build.gradle.kts', 'w') as f:
               f.write('plugins {\n    id("com.android.application")\n    id("org.jetbrains.kotlin.android")\n}\n')
-              f.write('android {\n    namespace = "com.ofoq.app"\n    compileSdk = 35\n    defaultConfig {\n        applicationId = "com.ofoq.app"\n        minSdk = 26\n        targetSdk = 28\n        versionCode = 2\n        versionName = "1.0.1"\n    }\n')
+              f.write('android {\n    namespace = "com.ofoq.app"\n    compileSdk = 35\n    defaultConfig {\n        applicationId = "com.ofoq.app"\n        minSdk = 26\n        targetSdk = 28\n        versionCode = 3\n        versionName = "1.0.2"\n    }\n')
               f.write('    compileOptions {\n        sourceCompatibility = JavaVersion.VERSION_17\n        targetCompatibility = JavaVersion.VERSION_17\n    }\n    kotlinOptions { jvmTarget = "17" }\n}\n')
               
           with open('app/src/main/AndroidManifest.xml', 'w') as f:
@@ -56,7 +56,7 @@ jobs:
               
           with open('app/src/main/res/layout/activity_main.xml', 'w') as f:
               f.write('<?xml version="1.0" encoding="utf-8"?>\n<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="16dp">\n')
-              f.write('    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">\n')
+              f.write('    <ScrollView android:id="@+id/chatScrollView" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">\n')
               f.write('        <TextView android:id="@+id/chatTextView" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="16sp" android:text="@string/welcome" />\n')
               f.write('    </ScrollView>\n')
               f.write('    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="8dp">\n')
@@ -68,16 +68,34 @@ jobs:
               f.write('package com.ofoq.app\n\nimport android.app.Activity\nimport android.os.Bundle\nimport android.widget.Button\nimport android.widget.EditText\nimport android.widget.TextView\nimport android.widget.ScrollView\n\n')
               f.write('class MainActivity : Activity() {\n    override fun onCreate(savedInstanceState: Bundle?) {\n        super.onCreate(savedInstanceState)\n        setContentView(R.layout.activity_main)\n\n')
               f.write('        val chatTextView = findViewById<TextView>(R.id.chatTextView)\n        val messageInput = findViewById<EditText>(R.id.messageInput)\n        val sendButton = findViewById<Button>(R.id.sendButton)\n')
-              f.write('        val scrollView = findViewById<ScrollView>(android.R.id.content)\n\n')
-              f.write('        sendButton.setOnClickListener {\n            val userText = messageInput.text.toString().trim()\n            if (userText.isNotEmpty()) {\n                chatTextView.append("\\n\\nأنت: $userText")\n                messageInput.text.clear()\n                chatTextView.append("\\n\\nالمستشار: استلمت رسالتك.")\n            }\n        }\n    }\n}\n')
+              f.write('        val scrollView = findViewById<ScrollView>(R.id.chatScrollView)\n\n')
+              f.write('        sendButton.setOnClickListener {\n            val userText = messageInput.text.toString().trim()\n            if (userText.isNotEmpty()) {\n                chatTextView.append("\\n\\nأنت: $userText")\n                messageInput.text.clear()\n                chatTextView.append("\\n\\nالمستشار: استلمت رسالتك.")\n                scrollView.post { scrollView.fullScroll(ScrollView.FOCUS_DOWN) }\n            }\n        }\n    }\n}\n')
           EOF
+
+      - name: Create Keystore and Save to Repo
+        run: |
+          if [ ! -f debug.keystore ]; then
+            keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Configure Signing
+        run: |
+          echo "storeFile=../debug.keystore" >> app/build.gradle.kts
+          echo "storePassword=android" >> app/build.gradle.kts
+          echo "keyAlias=androiddebugkey" >> app/build.gradle.kts
+          echo "keyPassword=android" >> app/build.gradle.kts
+          echo "}" >> app/build.gradle.kts
+          echo "android {" >> app/build.gradle.kts
+          echo "    signingConfigs {" >> app/build.gradle.kts
+          echo "        debug {" >> app/build.gradle.kts
+          sed -i 's/storeFile=..\/debug.keystore/storeFile=file("${rootDir}\/debug.keystore")/g' app/build.gradle.kts
 
       - name: Save Source Files to Repo
         run: |
           git config --global user.email "action@github.com"
           git config --global user.name "GitHub Action"
           git add .
-          git commit -m "Update to v1.0.1 (ScrollView + VersionCode)"
+          git commit -m "Auto-commit: Fix crash and add keystore" || echo "No changes to commit"
           git push
 
       - name: Build with Gradle
