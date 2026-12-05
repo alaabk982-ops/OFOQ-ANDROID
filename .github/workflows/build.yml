@@ -2,6 +2,9 @@ name: Build APK
 
 on: [push, workflow_dispatch]
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -30,136 +33,52 @@ jobs:
           
           with open('settings.gradle.kts', 'w') as f:
               f.write('import org.gradle.api.initialization.resolve.RepositoriesMode\n')
-              f.write('pluginManagement {\n')
-              f.write('    repositories {\n')
-              f.write('        google()\n')
-              f.write('        mavenCentral()\n')
-              f.write('        gradlePluginPortal()\n')
-              f.write('    }\n')
-              f.write('}\n')
-              f.write('dependencyResolutionManagement {\n')
-              f.write('    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)\n')
-              f.write('    repositories {\n')
-              f.write('        google()\n')
-              f.write('        mavenCentral()\n')
-              f.write('    }\n')
-              f.write('}\n')
-              f.write('rootProject.name = "OFOQ"\n')
-              f.write('include(":app")\n')
+              f.write('pluginManagement {\n    repositories {\n        google()\n        mavenCentral()\n        gradlePluginPortal()\n    }\n}\n')
+              f.write('dependencyResolutionManagement {\n    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)\n    repositories {\n        google()\n        mavenCentral()\n    }\n}\n')
+              f.write('rootProject.name = "OFOQ"\ninclude(":app")\n')
               
           with open('build.gradle.kts', 'w') as f:
-              f.write('plugins {\n')
-              f.write('    id("com.android.application") version "8.7.3" apply false\n')
-              f.write('    id("org.jetbrains.kotlin.android") version "2.2.20" apply false\n')
-              f.write('}\n')
+              f.write('plugins {\n    id("com.android.application") version "8.7.3" apply false\n    id("org.jetbrains.kotlin.android") version "2.2.20" apply false\n}\n')
               
           with open('gradle.properties', 'w') as f:
-              f.write('org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8\n')
-              f.write('android.useAndroidX=true\n')
-              f.write('kotlin.code.style=official\n')
+              f.write('org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8\nandroid.useAndroidX=true\nkotlin.code.style=official\n')
               
           with open('app/build.gradle.kts', 'w') as f:
-              f.write('plugins {\n')
-              f.write('    id("com.android.application")\n')
-              f.write('    id("org.jetbrains.kotlin.android")\n')
-              f.write('}\n')
-              f.write('android {\n')
-              f.write('    namespace = "com.ofoq.app"\n')
-              f.write('    compileSdk = 35\n')
-              f.write('    defaultConfig {\n')
-              f.write('        applicationId = "com.ofoq.app"\n')
-              f.write('        minSdk = 26\n')
-              f.write('        targetSdk = 28\n')
-              f.write('        versionCode = 1\n')
-              f.write('        versionName = "1.0.0"\n')
-              f.write('    }\n')
-              f.write('    compileOptions {\n')
-              f.write('        sourceCompatibility = JavaVersion.VERSION_17\n')
-              f.write('        targetCompatibility = JavaVersion.VERSION_17\n')
-              f.write('    }\n')
-              f.write('    kotlinOptions { jvmTarget = "17" }\n')
-              f.write('}\n')
+              f.write('plugins {\n    id("com.android.application")\n    id("org.jetbrains.kotlin.android")\n}\n')
+              f.write('android {\n    namespace = "com.ofoq.app"\n    compileSdk = 35\n    defaultConfig {\n        applicationId = "com.ofoq.app"\n        minSdk = 26\n        targetSdk = 28\n        versionCode = 2\n        versionName = "1.0.1"\n    }\n')
+              f.write('    compileOptions {\n        sourceCompatibility = JavaVersion.VERSION_17\n        targetCompatibility = JavaVersion.VERSION_17\n    }\n    kotlinOptions { jvmTarget = "17" }\n}\n')
               
           with open('app/src/main/AndroidManifest.xml', 'w') as f:
-              f.write('<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n')
-              f.write('    <application android:label="@string/app_name">\n')
-              f.write('        <activity android:name=".MainActivity" android:exported="true">\n')
-              f.write('            <intent-filter>\n')
-              f.write('                <action android:name="android.intent.action.MAIN" />\n')
-              f.write('                <category android:name="android.intent.category.LAUNCHER" />\n')
-              f.write('            </intent-filter>\n')
-              f.write('        </activity>\n')
-              f.write('    </application>\n')
-              f.write('</manifest>\n')
+              f.write('<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    <application android:label="@string/app_name">\n        <activity android:name=".MainActivity" android:exported="true">\n            <intent-filter>\n                <action android:name="android.intent.action.MAIN" />\n                <category android:name="android.intent.category.LAUNCHER" />\n            </intent-filter>\n        </activity>\n    </application>\n</manifest>\n')
               
           with open('app/src/main/res/values/strings.xml', 'w') as f:
-              f.write('<resources>\n')
-              f.write('    <string name="app_name">OFOQ</string>\n')
-              f.write('    <string name="welcome">مرحباً بك في أُفُق.</string>\n')
-              f.write('</resources>\n')
+              f.write('<resources>\n    <string name="app_name">OFOQ</string>\n    <string name="welcome">مرحباً بك في أُفُق.</string>\n</resources>\n')
               
           with open('app/src/main/res/layout/activity_main.xml', 'w') as f:
-              f.write('<?xml version="1.0" encoding="utf-8"?>\n')
-              f.write('<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"\n')
-              f.write('    android:layout_width="match_parent"\n')
-              f.write('    android:layout_height="match_parent"\n')
-              f.write('    android:orientation="vertical"\n')
-              f.write('    android:padding="16dp">\n')
-              f.write('    <TextView\n')
-              f.write('        android:id="@+id/chatTextView"\n')
-              f.write('        android:layout_width="match_parent"\n')
-              f.write('        android:layout_height="0dp"\n')
-              f.write('        android:layout_weight="1"\n')
-              f.write('        android:textSize="16sp"\n')
-              f.write('        android:text="@string/welcome" />\n')
-              f.write('    <LinearLayout\n')
-              f.write('        android:layout_width="match_parent"\n')
-              f.write('        android:layout_height="wrap_content"\n')
-              f.write('        android:orientation="horizontal"\n')
-              f.write('        android:layout_marginTop="8dp">\n')
-              f.write('        <EditText\n')
-              f.write('            android:id="@+id/messageInput"\n')
-              f.write('            android:layout_width="0dp"\n')
-              f.write('            android:layout_height="wrap_content"\n')
-              f.write('            android:layout_weight="1"\n')
-              f.write('            android:hint="اكتب رسالتك..." />\n')
-              f.write('        <Button\n')
-              f.write('            android:id="@+id/sendButton"\n')
-              f.write('            android:layout_width="wrap_content"\n')
-              f.write('            android:layout_height="wrap_content"\n')
-              f.write('            android:text="إرسال" />\n')
-              f.write('    </LinearLayout>\n')
-              f.write('</LinearLayout>\n')
+              f.write('<?xml version="1.0" encoding="utf-8"?>\n<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="16dp">\n')
+              f.write('    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">\n')
+              f.write('        <TextView android:id="@+id/chatTextView" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="16sp" android:text="@string/welcome" />\n')
+              f.write('    </ScrollView>\n')
+              f.write('    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="8dp">\n')
+              f.write('        <EditText android:id="@+id/messageInput" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:hint="اكتب رسالتك..." />\n')
+              f.write('        <Button android:id="@+id/sendButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="إرسال" />\n')
+              f.write('    </LinearLayout>\n</LinearLayout>\n')
               
           with open('app/src/main/java/com/ofoq/app/MainActivity.kt', 'w') as f:
-              f.write('package com.ofoq.app\n')
-              f.write('\n')
-              f.write('import android.app.Activity\n')
-              f.write('import android.os.Bundle\n')
-              f.write('import android.widget.Button\n')
-              f.write('import android.widget.EditText\n')
-              f.write('import android.widget.TextView\n')
-              f.write('\n')
-              f.write('class MainActivity : Activity() {\n')
-              f.write('    override fun onCreate(savedInstanceState: Bundle?) {\n')
-              f.write('        super.onCreate(savedInstanceState)\n')
-              f.write('        setContentView(R.layout.activity_main)\n')
-              f.write('\n')
-              f.write('        val chatTextView = findViewById<TextView>(R.id.chatTextView)\n')
-              f.write('        val messageInput = findViewById<EditText>(R.id.messageInput)\n')
-              f.write('        val sendButton = findViewById<Button>(R.id.sendButton)\n')
-              f.write('\n')
-              f.write('        sendButton.setOnClickListener {\n')
-              f.write('            val userText = messageInput.text.toString().trim()\n')
-              f.write('            if (userText.isNotEmpty()) {\n')
-              f.write('                chatTextView.append("\\n\\nأنت: $userText")\n')
-              f.write('                messageInput.text.clear()\n')
-              f.write('                chatTextView.append("\\n\\nالمستشار: استلمت رسالتك.")\n')
-              f.write('            }\n')
-              f.write('        }\n')
-              f.write('    }\n')
-              f.write('}\n')
+              f.write('package com.ofoq.app\n\nimport android.app.Activity\nimport android.os.Bundle\nimport android.widget.Button\nimport android.widget.EditText\nimport android.widget.TextView\nimport android.widget.ScrollView\n\n')
+              f.write('class MainActivity : Activity() {\n    override fun onCreate(savedInstanceState: Bundle?) {\n        super.onCreate(savedInstanceState)\n        setContentView(R.layout.activity_main)\n\n')
+              f.write('        val chatTextView = findViewById<TextView>(R.id.chatTextView)\n        val messageInput = findViewById<EditText>(R.id.messageInput)\n        val sendButton = findViewById<Button>(R.id.sendButton)\n')
+              f.write('        val scrollView = findViewById<ScrollView>(android.R.id.content)\n\n')
+              f.write('        sendButton.setOnClickListener {\n            val userText = messageInput.text.toString().trim()\n            if (userText.isNotEmpty()) {\n                chatTextView.append("\\n\\nأنت: $userText")\n                messageInput.text.clear()\n                chatTextView.append("\\n\\nالمستشار: استلمت رسالتك.")\n            }\n        }\n    }\n}\n')
           EOF
+
+      - name: Save Source Files to Repo
+        run: |
+          git config --global user.email "action@github.com"
+          git config --global user.name "GitHub Action"
+          git add .
+          git commit -m "Update to v1.0.1 (ScrollView + VersionCode)"
+          git push
 
       - name: Build with Gradle
         run: gradle :app:assembleDebug
