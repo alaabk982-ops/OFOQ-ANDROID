@@ -15,7 +15,7 @@ class MainActivity : Activity() {
         val chatTextView = findViewById<TextView>(R.id.chatTextView)
         val messageInput = findViewById<EditText>(R.id.messageInput)
         val sendButton = findViewById<Button>(R.id.sendButton)
-        val scrollView = findViewById<ScrollView>(android.R.id.content)
+        val scrollView = findViewById<ScrollView>(R.id.chatScrollView)
 
         sendButton.setOnClickListener {
             val userText = messageInput.text.toString().trim()
@@ -23,6 +23,7 @@ class MainActivity : Activity() {
                 chatTextView.append("\n\nأنت: $userText")
                 messageInput.text.clear()
                 chatTextView.append("\n\nالمستشار: استلمت رسالتك.")
+                scrollView.post { scrollView.fullScroll(ScrollView.FOCUS_DOWN) }
             }
         }
     }
