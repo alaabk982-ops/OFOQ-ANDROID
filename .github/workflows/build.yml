@@ -1,0 +1,97 @@
+name: Build APK
+
+on: [push, workflow_dispatch]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          
+      - name: Setup Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Generate All Files (Python)
+        run: |
+          python3 - << 'EOF'
+          import os
+          
+          os.makedirs('app/src/main/java/com/ofoq/app', exist_ok=True)
+          os.makedirs('app/src/main/res/layout', exist_ok=True)
+          os.makedirs('app/src/main/res/values', exist_ok=True)
+          
+          with open('settings.gradle.kts', 'w') as f:
+              f.write('pluginManagement {\n    repositories {\n        google()\n        mavenCentral()\n        gradlePluginPortal()\n    }\n}\n')
+              f.write('dependencyResolutionManagement {\n    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)\n    repositories {\n        google()\n        mavenCentral()\n    }\n}\n')
+              f.write('rootProject.name = "OFOQ"\ninclude(":app")\n')
+              
+          with open('build.gradle.kts', 'w') as f:
+              f.write('plugins {\n    id("com.android.application") version "8.7.3" apply false\n    id("org.jetbrains.kotlin.android") version "2.2.20" apply false\n}\n')
+              
+          with open('gradle.properties', 'w') as f:
+              f.write('org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8\nandroid.useAndroidX=true\nkotlin.code.style=official\n')
+              
+          with open('app/build.gradle.kts', 'w') as f:
+              f.write('plugins {\n    id("com.android.application")\n    id("org.jetbrains.kotlin.android")\n}\n')
+              f.write('android {\n    namespace = "com.ofoq.app"\n    compileSdk = 35\n    defaultConfig {\n        applicationId = "com.ofoq.app"\n        minSdk = 26\n        targetSdk = 28\n        versionCode = 7\n        versionName = "1.0.6"\n    }\n')
+              f.write('    signingConfigs {\n        create("mydebug") {\n            storeFile = file("${rootDir}/debug.keystore")\n            storePassword = "android"\n            keyAlias = "androiddebugkey"\n            keyPassword = "android"\n        }\n    }\n')
+              f.write('    buildTypes {\n        getByName("debug") {\n            signingConfig = signingConfigs.getByName("mydebug")\n        }\n    }\n')
+              f.write('    compileOptions {\n        sourceCompatibility = JavaVersion.VERSION_17\n        targetCompatibility = JavaVersion.VERSION_17\n    }\n    kotlinOptions { jvmTarget = "17" }\n}\n')
+              
+          with open('app/src/main/AndroidManifest.xml', 'w') as f:
+              f.write('<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    <application android:label="@string/app_name">\n        <activity android:name=".MainActivity" android:exported="true">\n            <intent-filter>\n                <action android:name="android.intent.action.MAIN" />\n                <category android:name="android.intent.category.LAUNCHER" />\n            </intent-filter>\n        </activity>\n    </application>\n</manifest>\n')
+              
+          with open('app/src/main/res/values/strings.xml', 'w') as f:
+              f.write('<resources>\n    <string name="app_name">OFOQ</string>\n    <string name="welcome">مرحباً بك في أُفُق.</string>\n</resources>\n')
+              
+          with open('app/src/main/res/layout/activity_main.xml', 'w') as f:
+              f.write('<?xml version="1.0" encoding="utf-8"?>\n<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="16dp">\n')
+              f.write('    <ScrollView android:id="@+id/chatScrollView" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">\n')
+              f.write('        <TextView android:id="@+id/chatTextView" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="16sp" android:text="@string/welcome" />\n')
+              f.write('    </ScrollView>\n')
+              f.write('    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="8dp">\n')
+              f.write('        <EditText android:id="@+id/messageInput" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:hint="اكتب رسالتك..." />\n')
+              f.write('        <Button android:id="@+id/sendButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="إرسال" />\n')
+              f.write('    </LinearLayout>\n</LinearLayout>\n')
+              
+          with open('app/src/main/java/com/ofoq/app/MainActivity.kt', 'w') as f:
+              f.write('package com.ofoq.app\n\nimport android.app.Activity\nimport android.os.Bundle\nimport android.widget.Button\nimport android.widget.EditText\nimport android.widget.TextView\nimport android.widget.ScrollView\n\n')
+              f.write('class MainActivity : Activity() {\n    override fun onCreate(savedInstanceState: Bundle?) {\n        super.onCreate(savedInstanceState)\n        setContentView(R.layout.activity_main)\n\n')
+              f.write('        val chatTextView = findViewById<TextView>(R.id.chatTextView)\n        val messageInput = findViewById<EditText>(R.id.messageInput)\n        val sendButton = findViewById<Button>(R.id.sendButton)\n')
+              f.write('        val scrollView = findViewById<ScrollView>(R.id.chatScrollView)\n\n')
+              f.write('        sendButton.setOnClickListener {\n            val userText = messageInput.text.toString().trim()\n            if (userText.isNotEmpty()) {\n                chatTextView.append("\\n\\nأنت: $userText")\n                messageInput.text.clear()\n                chatTextView.append("\\n\\nالمستشار: استلمت رسالتك.")\n                scrollView.post { scrollView.fullScroll(ScrollView.FOCUS_DOWN) }\n            }\n        }\n    }\n}\n')
+          EOF
+
+      - name: Create Keystore
+        run: |
+          if [ ! -f debug.keystore ]; then
+            keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Save Files to Repo
+        run: |
+          git config --global user.email "action@github.com"
+          git config --global user.name "GitHub Action"
+          git add .
+          git commit -m "Auto-commit: Initial clean build v1.0.6" || echo "No changes to commit"
+          git push
+
+      - name: Build with Gradle
+        run: gradle :app:assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: OFOQ-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
