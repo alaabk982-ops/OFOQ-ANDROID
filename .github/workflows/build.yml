@@ -2,9 +2,6 @@ name: Build APK
 
 on: [push, workflow_dispatch]
 
-permissions:
-  contents: write
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -22,58 +19,11 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Fix Corrupted Gradle File
-        run: |
-          # مسح الملف التالف وكتابة ملف نظيف جديد
-          cat << 'EOF' > app/build.gradle.kts
-          plugins {
-              id("com.android.application")
-              id("org.jetbrains.kotlin.android")
-          }
-          android {
-              namespace = "com.ofoq.app"
-              compileSdk = 35
-              defaultConfig {
-                  applicationId = "com.ofoq.app"
-                  minSdk = 26
-                  targetSdk = 28
-                  versionCode = 4
-                  versionName = "1.0.3"
-              }
-              signingConfigs {
-                  debug {
-                      storeFile = file("${rootDir}/debug.keystore")
-                      storePassword = "android"
-                      keyAlias = "androiddebugkey"
-                      keyPassword = "android"
-                  }
-              }
-              buildTypes {
-                  debug {
-                      signingConfig = signingConfigs.debug
-                  }
-              }
-              compileOptions {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }
-              kotlinOptions { jvmTarget = "17" }
-          }
-          EOF
-
       - name: Create Keystore
         run: |
           if [ ! -f debug.keystore ]; then
             keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
-
-      - name: Save Source Files to Repo
-        run: |
-          git config --global user.email "action@github.com"
-          git config --global user.name "GitHub Action"
-          git add .
-          git commit -m "Auto-commit: Fix build.gradle.kts and set version 4" || echo "No changes to commit"
-          git push
 
       - name: Build with Gradle
         run: gradle :app:assembleDebug
@@ -82,4 +32,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: OFOQ-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk 
+          path: app/build/outputs/apk/debug/app-debug.apk
