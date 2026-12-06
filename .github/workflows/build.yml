@@ -22,15 +22,49 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Create Keystore and Save to Repo
+      - name: Fix Corrupted Gradle File
+        run: |
+          # مسح الملف التالف وكتابة ملف نظيف جديد
+          cat << 'EOF' > app/build.gradle.kts
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+          android {
+              namespace = "com.ofoq.app"
+              compileSdk = 35
+              defaultConfig {
+                  applicationId = "com.ofoq.app"
+                  minSdk = 26
+                  targetSdk = 28
+                  versionCode = 4
+                  versionName = "1.0.3"
+              }
+              signingConfigs {
+                  debug {
+                      storeFile = file("${rootDir}/debug.keystore")
+                      storePassword = "android"
+                      keyAlias = "androiddebugkey"
+                      keyPassword = "android"
+                  }
+              }
+              buildTypes {
+                  debug {
+                      signingConfig = signingConfigs.debug
+                  }
+              }
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions { jvmTarget = "17" }
+          }
+          EOF
+
+      - name: Create Keystore
         run: |
           if [ ! -f debug.keystore ]; then
             keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-          fi
-          
-          # إضافة التوقيع لملف app/build.gradle.kts (إذا لم يكن موجوداً)
-          if ! grep -q "signingConfigs" app/build.gradle.kts; then
-            sed -i '/android {/a\    signingConfigs {\n        debug {\n            storeFile = file("${rootDir}/debug.keystore")\n            storePassword = "android"\n            keyAlias = "androiddebugkey"\n            keyPassword = "android"\n        }\n    }\n    buildTypes {\n        debug {\n            signingConfig = signingConfigs.debug\n        }\n    }' app/build.gradle.kts
           fi
 
       - name: Save Source Files to Repo
@@ -38,7 +72,7 @@ jobs:
           git config --global user.email "action@github.com"
           git config --global user.name "GitHub Action"
           git add .
-          git commit -m "Auto-commit: Finalized v1.0.1 source files" || echo "No changes to commit"
+          git commit -m "Auto-commit: Fix build.gradle.kts and set version 4" || echo "No changes to commit"
           git push
 
       - name: Build with Gradle
