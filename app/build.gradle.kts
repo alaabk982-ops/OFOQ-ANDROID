@@ -9,8 +9,21 @@ android {
         applicationId = "com.ofoq.app"
         minSdk = 26
         targetSdk = 28
-        versionCode = 3
-        versionName = "1.0.2"
+        versionCode = 4
+        versionName = "1.0.3"
+    }
+    signingConfigs {
+        debug {
+            storeFile = file("${rootDir}/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+    buildTypes {
+        debug {
+            signingConfig = signingConfigs.debug
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -18,11 +31,3 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
 }
-storeFile=file("${rootDir}/debug.keystore")
-storePassword=android
-keyAlias=androiddebugkey
-keyPassword=android
-}
-android {
-    signingConfigs {
-        debug {
