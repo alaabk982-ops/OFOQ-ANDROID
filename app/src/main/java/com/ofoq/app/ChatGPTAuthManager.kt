@@ -130,11 +130,13 @@ class ChatGPTAuthManager(private val activity: Activity) {
 
     fun currentSession(): Session? = readSession()
 
-    private fun readSession(): Session? = try {
-        val raw = decrypt(prefs.getString("session_blob", null) ?: return null)
-        val j = JSONObject(raw)
-        Session(j.getString("access"), j.optString("email"), j.getString("client"), j.getString("scopes"))
-    } catch (_: Throwable) { null }
+    private fun readSession(): Session? {
+        return try {
+            val blob = prefs.getString("session_blob", null) ?: return null
+            val j = JSONObject(decrypt(blob))
+            Session(j.getString("access"), j.optString("email"), j.getString("client"), j.getString("scopes"))
+        } catch (_: Throwable) { null }
+    }
 
     private fun saveSession(s: Session, idToken: String, refreshToken: String) {
         val j = JSONObject().put("access", s.accessToken).put("email", s.email)
