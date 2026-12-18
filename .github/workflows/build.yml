@@ -6,6 +6,9 @@ on:
       - main
       - ofoq-bridge-runtime-v0.1.0
       - chatgpt-api-connection
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
