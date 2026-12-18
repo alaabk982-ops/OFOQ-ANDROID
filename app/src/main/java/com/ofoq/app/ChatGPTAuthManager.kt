@@ -45,7 +45,14 @@ class ChatGPTAuthManager(private val activity: Activity) {
     fun signIn(done: (Result<Session>) -> Unit) {
         worker.execute {
             try {
-                val hostId = prefs.getString("host_id", null) ?: UUID.randomUUID().toString().also {
+                // OpenAI requires UUID host IDs to use the urn:uuid: URI form.
+                // Migrate an ID created by earlier builds without changing its UUID.
+                val savedHostId = prefs.getString("host_id", null)
+                val hostId = when {
+                    savedHostId == null -> "urn:uuid:${UUID.randomUUID()}"
+                    savedHostId.startsWith("urn:uuid:") -> savedHostId
+                    else -> "urn:uuid:$savedHostId"
+                }.also {
                     prefs.edit().putString("host_id", it).apply()
                 }
                 val existing = readSession()
